@@ -55,3 +55,22 @@ def test_get_ft_face_properties():
     assert f.descender == -483
     assert f.num_glyphs == 268
     assert f.style_name == b"Roman"
+
+
+def test_load_ft_face_pathlike():
+    """Verify Face accepts pathlib.Path and custom os.PathLike objects."""
+    import pathlib
+
+    p = pathlib.Path(test_folder).parent / "examples" / "Vera.ttf"
+    face = freetype.Face(p)
+    assert face.family_name == b"Bitstream Vera Sans"
+
+    class CustomPath:
+        def __fspath__(self):
+            return str(p)
+
+    face2 = freetype.Face(CustomPath())
+    assert face2.family_name == b"Bitstream Vera Sans"
+
+    face3 = freetype.Face(bytes(p))
+    assert face3.family_name == b"Bitstream Vera Sans"
