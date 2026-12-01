@@ -55,3 +55,17 @@ def test_get_ft_face_properties():
     assert f.descender == -483
     assert f.num_glyphs == 268
     assert f.style_name == b"Roman"
+
+
+def test_glyph_advance():
+    """Verify Glyph exposes the 16.16 advance vector."""
+    p = os.path.join(test_folder, "..", "examples", "Vera.ttf")
+    face = freetype.Face(p)
+    face.set_char_size(32 * 64)
+    face.load_char("A")
+    slot = face.glyph
+    glyph = slot.get_glyph()
+    assert isinstance(glyph.advance, freetype.FT_Vector)
+    assert glyph.advance.x == slot.advance.x << 10
+    assert glyph.advance.y == slot.advance.y << 10
+    assert glyph.advance.x > 0

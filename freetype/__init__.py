@@ -794,6 +794,11 @@ class Glyph( object ):
     format = property( _get_format,
        doc = '''The format of the glyph's image.''')
 
+    advance = property(
+        lambda self: self._FT_Glyph.contents.advance,
+        doc='''A 16.16 vector that gives the glyph's advance width.''',
+    )
+
 
     def stroke( self, stroker, destroy=False ):
         '''
