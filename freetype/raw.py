@@ -19,37 +19,60 @@ from freetype.ft_enums import *
 from freetype.ft_errors import *
 from freetype.ft_structs import *
 
-# First, look for a bundled FreeType shared object on the top-level of the
-# installed freetype-py module.
-system = platform.system()
-if system == 'Windows':
-    library_name = 'libfreetype.dll'
-elif system == 'Darwin':
-    library_name = 'libfreetype.dylib'
-else:
-    library_name = 'libfreetype.so'
+_PLATFORM_LIBRARY_CONFIG = {
+    'Windows': (
+        'libfreetype.dll',
+        ('freetype', 'freetype6', 'libfreetype', 'libfreetype-6'),
+        ('freetype.dll', 'freetype6.dll', 'libfreetype.dll', 'libfreetype-6.dll'),
+    ),
+    'Darwin': (
+        'libfreetype.dylib',
+        ('freetype',),
+        ('libfreetype.6.dylib', 'libfreetype.dylib'),
+    ),
+}
+_DEFAULT_LIBRARY_CONFIG = (
+    'libfreetype.so',
+    ('freetype',),
+    ('libfreetype.so.6', 'libfreetype.so'),
+)
 
-filename = os.path.join(os.path.dirname(freetype.__file__), library_name)
 
-# If no bundled shared object is found, look for a system-wide installed one.
-if not os.path.exists(filename):
-    # on windows all ctypes does when checking for the library
-    # is to append .dll to the end and look for an exact match
-    # within any entry in PATH.
-    filename = ctypes.util.find_library('freetype')
+def _load_freetype_library():
+    """Locate and load the FreeType shared library for the current platform."""
+    system = platform.system()
+    bundled_name, search_names, fallback_names = _PLATFORM_LIBRARY_CONFIG.get(
+        system, _DEFAULT_LIBRARY_CONFIG
+    )
+    bundled_path = os.path.join(os.path.dirname(freetype.__file__), bundled_name)
 
-    if filename is None:
-        if platform.system() == 'Windows':
-            # Check current working directory for dll as ctypes fails to do so
-            filename = os.path.join(os.path.realpath('.'), "freetype.dll")
-        else:
-            filename = library_name
+    candidates = []
+    if os.path.exists(bundled_path):
+        candidates.append(bundled_path)
+    else:
+        for name in search_names:
+            found = ctypes.util.find_library(name)
+            if found and found not in candidates:
+                candidates.append(found)
+        for name in fallback_names:
+            candidate = (
+                os.path.join(os.path.realpath('.'), name)
+                if system == 'Windows'
+                else name
+            )
+            if candidate not in candidates:
+                candidates.append(candidate)
 
-try:
-    _lib = ctypes.CDLL(filename)
-except (OSError, TypeError):
-    _lib = None
+    for candidate in candidates:
+        try:
+            return candidate, ctypes.CDLL(candidate)
+        except (OSError, TypeError):
+            continue
+
     raise RuntimeError('Freetype library not found')
+
+
+filename, _lib = _load_freetype_library()
 
 FT_Init_FreeType       = _lib.FT_Init_FreeType
 FT_Done_FreeType       = _lib.FT_Done_FreeType
