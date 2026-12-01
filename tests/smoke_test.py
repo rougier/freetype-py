@@ -55,3 +55,19 @@ def test_get_ft_face_properties():
     assert f.descender == -483
     assert f.num_glyphs == 268
     assert f.style_name == b"Roman"
+
+
+def test_set_char_size_float():
+    """Verify set_char_size accepts float arguments without ctypes errors."""
+    p = os.path.join(test_folder, "..", "examples", "Vera.ttf")
+    face_int = freetype.Face(p)
+    face_int.set_char_size(128, 128, 128, 128)
+
+    face_float = freetype.Face(p)
+    face_float.set_char_size(128.0, 128.0, 128.0, 128.0)
+
+    assert face_float.size.x_ppem == face_int.size.x_ppem
+    assert face_float.size.y_ppem == face_int.size.y_ppem
+
+    face_float.set_char_size(12.5 * 64)
+    assert face_float.size.y_ppem == 13
