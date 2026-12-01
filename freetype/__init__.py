@@ -787,7 +787,9 @@ class Glyph( object ):
         '''
         Destroy glyph.
         '''
-        FT_Done_Glyph( self._FT_Glyph )
+        if FT_Done_Glyph is not None and self._FT_Glyph is not None:
+            FT_Done_Glyph( self._FT_Glyph )
+            self._FT_Glyph = None
 
     def _get_format( self ):
         return self._FT_Glyph.contents.format
@@ -2117,6 +2119,7 @@ class Stroker( object ):
         '''
         Create a new Stroker object.
         '''
+        self._FT_Stroker = None
         library = get_handle( )
         stroker = FT_Stroker( )
         error = FT_Stroker_New( library, byref(stroker) )
@@ -2128,7 +2131,9 @@ class Stroker( object ):
         '''
         Destroy object.
         '''
-        FT_Stroker_Done( self._FT_Stroker )
+        if FT_Stroker_Done is not None and self._FT_Stroker is not None:
+            FT_Stroker_Done( self._FT_Stroker )
+            self._FT_Stroker = None
 
 
     def set( self, radius, line_cap, line_join, miter_limit ):
