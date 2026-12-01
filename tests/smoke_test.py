@@ -55,3 +55,33 @@ def test_get_ft_face_properties():
     assert f.descender == -483
     assert f.num_glyphs == 268
     assert f.style_name == b"Roman"
+
+
+def test_finalizers_safe_during_shutdown(monkeypatch):
+    """Verify Glyph and Stroker finalizers do not fail when globals are None."""
+    p = os.path.join(test_folder, "..", "examples", "Vera.ttf")
+    face = freetype.Face(p)
+    face.set_char_size(32 * 64)
+    face.load_char("A")
+    glyph = face.glyph.get_glyph()
+    stroker = freetype.Stroker()
+
+    real_done_glyph = freetype.FT_Done_Glyph
+    real_done_stroker = freetype.FT_Stroker_Done
+    try:
+        monkeypatch.setattr(freetype, "FT_Done_Glyph", None)
+        monkeypatch.setattr(freetype, "FT_Stroker_Done", None)
+        glyph.__del__()
+        stroker.__del__()
+    finally:
+        monkeypatch.undo()
+        if glyph._FT_Glyph is not None:
+            real_done_glyph(glyph._FT_Glyph)
+            glyph._FT_Glyph = None
+        if stroker._FT_Stroker is not None:
+            real_done_stroker(stroker._FT_Stroker)
+            stroker._FT_Stroker = None
+
+    empty_stroker = freetype.Stroker.__new__(freetype.Stroker)
+    empty_stroker._FT_Stroker = None
+    empty_stroker.__del__()
