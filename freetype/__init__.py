@@ -16,6 +16,7 @@ Note: C Library will be searched using the ctypes.util.find_library. However,
       have to specify an explicit path below.
 '''
 import io
+import os
 import sys
 from ctypes import *
 import ctypes.util
@@ -159,6 +160,9 @@ def set_lcd_filter_weights(a,b,c,d,e):
 
 
 def _encode_filename(filename):
+    filename = os.fspath(filename)
+    if isinstance(filename, bytes):
+        return filename
     encoded = filename.encode(sys.getfilesystemencoding())
     if "?" not in filename and b"?" in encoded:
         # A bug, decoding mbcs always ignore exception, still isn't fixed in Python 2,
@@ -1167,7 +1171,7 @@ class Face( object ):
         '''
         Build a new Face
 
-        :param Union[str, typing.BinaryIO] path_or_stream:
+        :param Union[str, os.PathLike, typing.BinaryIO] path_or_stream:
             A path to the font file or an io.BytesIO stream.
 
         :param int index:
